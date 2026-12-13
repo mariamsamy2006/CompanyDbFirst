@@ -1,0 +1,943 @@
+{
+  "info": {
+    "name": "Company Management API (Database First)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1 Authentication",
+      "item": [
+        {
+          "name": "Login Admin",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"Admin@123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));",
+                  "pm.environment.set(\"AdminToken\", pm.response.json().token);",
+                  "pm.environment.set(\"Token\", pm.response.json().token);",
+                  "pm.environment.set(\"stamp\", Date.now());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login User",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"user\", \"password\": \"User@123\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));",
+                  "pm.environment.set(\"UserToken\", pm.response.json().token);",
+                  "pm.environment.set(\"Token\", pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid credentials 401",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"wrong\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2 Authorization",
+      "item": [
+        {
+          "name": "No token 401",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User can read employees",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{UserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User can read departments",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/departments",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{UserToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "User cannot create 403",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/departments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{UserToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Nope\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3 Admin CRUD",
+      "item": [
+        {
+          "name": "Create department",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/departments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Sales\",\"description\":\"Sales team\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));",
+                  "pm.environment.set(\"deptId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get departments",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/departments",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get department",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/departments/{{deptId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update department",
+          "request": {
+            "method": "PUT",
+            "url": "{{BaseUrl}}/api/departments/{{deptId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Sales Updated\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create employee",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"test{{stamp}}@company.test\", \"salary\": 9000, \"departmentId\": {{deptId}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));",
+                  "pm.environment.set(\"empId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get employees",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get employee",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees/{{empId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "By department",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees/department/{{deptId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update employee",
+          "request": {
+            "method": "PUT",
+            "url": "{{BaseUrl}}/api/employees/{{empId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"test{{stamp}}@company.test\", \"salary\": 12000, \"departmentId\": {{deptId}}}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete department with employees 409",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BaseUrl}}/api/departments/{{deptId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete employee",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BaseUrl}}/api/employees/{{empId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete department",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BaseUrl}}/api/departments/{{deptId}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4 Validation and invalid IDs",
+      "item": [
+        {
+          "name": "Invalid email",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"bad\", \"salary\": 9000, \"departmentId\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing fields",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative salary",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"test{{stamp}}@company.test\", \"salary\": -5, \"departmentId\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid DepartmentId",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/employees",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"test{{stamp}}@company.test\", \"salary\": 9000, \"departmentId\": 999999}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Department without name",
+          "request": {
+            "method": "POST",
+            "url": "{{BaseUrl}}/api/departments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee not found",
+          "request": {
+            "method": "GET",
+            "url": "{{BaseUrl}}/api/employees/999999",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update missing employee",
+          "request": {
+            "method": "PUT",
+            "url": "{{BaseUrl}}/api/employees/999999",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Test Person\", \"email\": \"test{{stamp}}@company.test\", \"salary\": 9000, \"departmentId\": 1}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete missing department",
+          "request": {
+            "method": "DELETE",
+            "url": "{{BaseUrl}}/api/departments/999999",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{AdminToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"No password data\", () => pm.expect(pm.response.text().toLowerCase()).to.not.include(\"passwordhash\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
